@@ -1,0 +1,16 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Force HTTPS
+    RewriteCond %{HTTPS} off
+    RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Force non-www (canonical)
+    RewriteCond %{HTTP_HOST} ^www\.multitrimvideo\.com [NC]
+    RewriteRule ^(.*)$ https://multitrimvideo.com/$1 [L,R=301]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header set Cross-Origin-Opener-Policy "same-origin"
+    Header set Cross-Origin-Embedder-Policy "require-corp"
+</IfModule>
