@@ -283,19 +283,27 @@ function VideoEditor({ file, onReset, mode }: VideoEditorProps) {
 
     // Immediately trigger a browser download from a Uint8Array
     const triggerDownload = (u8: Uint8Array, filename: string, mimeType = 'video/mp4') => {
-        // Cast buffer to ArrayBuffer to satisfy TypeScript's strict Blob type
-        const blob = new Blob([u8.buffer as ArrayBuffer], { type: mimeType });
+        // IMPORTANT: Explicitly copy bytes to a regular ArrayBuffer before creating the Blob.
+        // FFmpeg WASM backs its memory with a SharedArrayBuffer (SAB). In Chrome 92+,
+        // new Blob([SharedArrayBuffer]) is forbidden and produces a TypeError, silently
+        // resulting in the browser navigating to the raw blob: URL instead of downloading
+        // a valid MP4 file. u8.buffer.slice() always returns a regular ArrayBuffer copy.
+        const safeBuf = u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) as ArrayBuffer;
+        const blob = new Blob([safeBuf], { type: mimeType });
         const url = URL.createObjectURL(blob);
 
         const a = document.createElement('a');
+        a.style.display = 'none';
         a.href = url;
-        a.download = filename;
+        a.setAttribute('download', filename); // setAttribute is more reliable than .download in some browsers
         document.body.appendChild(a);
         a.click();
-        document.body.removeChild(a);
 
-        // Keep URL alive briefly so the download can start, then revoke
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        // Small delay before cleanup so the download stream can start
+        setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }, 15000);
 
         // Store for "download again" convenience
         setLastDownloadName(filename);
@@ -305,13 +313,16 @@ function VideoEditor({ file, onReset, mode }: VideoEditorProps) {
         const url = URL.createObjectURL(blob);
 
         const a = document.createElement('a');
+        a.style.display = 'none';
         a.href = url;
-        a.download = filename;
+        a.setAttribute('download', filename);
         document.body.appendChild(a);
         a.click();
-        document.body.removeChild(a);
 
-        setTimeout(() => URL.revokeObjectURL(url), 30000);
+        setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }, 30000);
 
         setLastDownloadName(filename);
     };

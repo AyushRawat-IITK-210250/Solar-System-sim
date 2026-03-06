@@ -39,8 +39,8 @@ export default function Timeline({
 
     const width = Math.max(duration * zoom, 0);
 
-    const handleMinus = () => setZoom(z => Math.max(5, z / 1.5));
-    const handlePlus = () => setZoom(z => Math.min(200, z * 1.5));
+    const handleMinus = () => setZoom(z => Math.max(1, z / 1.5));
+    const handlePlus = () => setZoom(z => Math.min(2000, z * 1.5));
 
     const handleTimelineClick = (e: React.MouseEvent) => {
         if (!containerRef.current) return;
@@ -299,6 +299,13 @@ export default function Timeline({
                         {/* Touch target area for easier grabbing */}
                         <div className="absolute top-0 w-6 h-full cursor-grab active:cursor-grabbing hover:bg-yellow-400/10"></div>
 
+                        {/* Time tooltip: always visible while dragging */}
+                        {interaction?.type === 'seek_playhead' && (
+                            <div className="absolute -top-6 left-1/2 -translate-x-1/2 bg-yellow-400 text-black text-[9px] font-mono font-bold px-1.5 py-0.5 rounded shadow-md whitespace-nowrap z-50 pointer-events-none">
+                                {formatTime(playheadTime)}
+                            </div>
+                        )}
+
                         {/* Visuals */}
                         <div className="w-4 h-4 bg-yellow-400 rotate-45 rounded-sm -mt-2 shadow-sm border border-white/20 cursor-grab active:cursor-grabbing"></div>
                         <div className="w-px bg-yellow-400 h-full shadow-[0_0_10px_rgba(250,204,21,0.5)]"></div>
@@ -313,5 +320,6 @@ export default function Timeline({
 function formatTime(s: number) {
     const min = Math.floor(s / 60);
     const sec = Math.floor(s % 60);
-    return `${min}:${sec.toString().padStart(2, '0')}`;
+    const cs = Math.floor((s % 1) * 100);
+    return `${min}:${sec.toString().padStart(2, '0')}.${cs.toString().padStart(2, '0')}`;
 }
